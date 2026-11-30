@@ -59,15 +59,18 @@ Casanare, que concentra la mayor parte del área arrocera de los Llanos.
   tropical; cada ventana se asigna a su mes central. Desde +0,5 hay El Niño y desde −0,5, La Niña.
 - **Lluvia diaria:** IDEAM, [DHIME](http://dhime.ideam.gov.co/atencionciudadano/), parámetro
   "Día pluviométrico (convencional)", de enero de 2007 a marzo de 2026. Se escogieron
-  estaciones en los municipios de Casanare que más arroz sembraron, en promedio, entre 2000
-  y 2025 según la ENAM.
+  estaciones en los municipios de Casanare con más área sembrada en arroz, según el promedio
+  del primer semestre de 2013 a 2026 del
+  [anexo por municipios de la ENAM](https://www.dane.gov.co/files/operaciones/ENAM/area_sembrada_llanos_Isem26.xlsx).
+  Los tres municipios con estación útil suman cerca del 44% del área sembrada de Casanare.
+  Maní, el tercero (14%), no tiene datos de lluvia en el DHIME.
 
-| Estación IDEAM (código) | Cobertura |
-| --- | --- |
-| Paz de Ariporo (36015010) | Diaria completa de 2007 a 2023; faltan abril y mayo de 2020 y buena parte de 2024 a 2026. Es la estación principal. |
-| San Luis de Palenque (35230010) | Diaria completa desde 2018. Antes registra unos 165 días por año, con totales anuales parecidos a los de los años completos: los días sin dato eran, sobre todo, días secos sin anotar. |
-| Trinidad (35235040) | Registra sobre todo los días con lluvia y tiene huecos reales, como mayo de 2011. |
-| Nunchía (35210030) | Solo tiene datos de 2019 y 2020 (220 días), así que se descarta. |
+| Estación IDEAM (código) | Área sembrada del municipio | Cobertura |
+| --- | --- | --- |
+| Paz de Ariporo (36015010) | 1.º en Casanare (18%) | Diaria completa de 2007 a 2023; faltan abril y mayo de 2020 y buena parte de 2024 a 2026. Es la estación principal. |
+| San Luis de Palenque (35230010) | 2.º (15%) | Diaria completa desde 2018. Antes registra unos 165 días por año, con totales anuales parecidos a los de los años completos: los días sin dato eran, sobre todo, días secos sin anotar. |
+| Trinidad (35235040) | 4.º (11%) | Registra sobre todo los días con lluvia y tiene huecos reales, como mayo de 2011. |
+| Nunchía (35210030) | 5.º (9%) | Solo tiene datos de 2019 y 2020 (220 días), así que se descarta. |
 
 **Cada cosecha con su clima:** en la ENAM, el periodo es el semestre en que se cosecha, y lo
 cosechado se sembró el semestre anterior. En Casanare casi todo se siembra en el primer
@@ -93,6 +96,25 @@ periodo I.
 - **Lluvia con huecos y datos recientes sin validar:** un día sin dato puede ser un día seco
   que no se anotó o un día que nadie midió. Además, desde 2018 los datos del IDEAM de estas
   estaciones figuran como preliminares o en revisión.
+
+## Hallazgos exploratorios
+
+Se cruzó el desvío de cada cosecha frente a su tendencia con el ONI promedio y la lluvia de los
+meses en que estuvo en el campo. La lluvia es la de Paz de Ariporo; cuando a su ventana le falta
+más de una semana de datos, se usa la de San Luis de Palenque, y si las dos están incompletas, el
+dato queda vacío (solo pasa en 2026-I).
+
+1. **El clima promedio de la temporada casi no explica el rendimiento.** La correlación del
+   desvío con el ONI y con la lluvia va de −0,24 a 0,11. En la cosecha II, la principal, es
+   prácticamente cero: −0,03 con el ONI y 0,01 con la lluvia.
+2. **Cada semestre malo tuvo un clima distinto.** 2011-II fue la cosecha II más lluviosa de la
+   serie (1.976 mm) y tuvo La Niña; 2013-II fue de las más secas (1.232 mm), con el ONI neutro
+   (−0,33). Un total de lluvia por temporada no distingue el exceso de agua de la falta de agua.
+3. **La Niña sube la probabilidad de un semestre malo, pero con muy pocos casos.** Con el umbral
+   de 90%, un semestre malo pasó en 2 de las 12 cosechas con La Niña (16,7%) y en 1 de las 25
+   sin La Niña (4,0%). Con solo 3 semestres malos no se puede concluir. Un seguro que pagara
+   según el ONI habría tenido riesgo base: habría pagado en 10 cosechas con La Niña que no
+   tuvieron pérdida, y no habría pagado en 2013-II.
 
 ## Referencias
 
