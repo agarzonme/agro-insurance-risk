@@ -97,6 +97,32 @@ periodo I.
   que no se anotó o un día que nadie midió. Además, desde 2018 los datos del IDEAM de estas
   estaciones figuran como preliminares o en revisión.
 
+## Metodología
+
+El análisis tiene cuatro pasos. Las funciones están en `src/risk.py` y sirven para cualquier
+cultivo y región.
+
+1. **Tendencia y desvío.** El rendimiento cambia con la tecnología, así que cada semestre se
+   compara con su tendencia y no con el promedio. Se ajusta una tendencia lineal por separado a
+   los semestres I y II (`detrend()`) y se mide el desvío: rendimiento / tendencia − 1.
+2. **Siniestro y umbral.** Un semestre es malo cuando rinde menos que un porcentaje de su
+   tendencia: 80%, 85% o 90%. El umbral funciona como un deducible: con 85%, el productor asume
+   el primer 15% de la caída y el seguro paga solo lo que queda por debajo.
+3. **Frecuencia, severidad y pérdida esperada.** La frecuencia es la proporción de semestres
+   malos (`loss_frequency()`). La severidad es lo que falta en promedio para llegar al umbral
+   cuando hay siniestro, en toneladas por hectárea (`loss_severity()`). La pérdida esperada por
+   semestre es frecuencia × severidad. Calculada con los semestres observados se llama
+   *burning cost*.
+4. **Distribución y simulación de Monte Carlo.** Con solo 1 a 3 semestres malos, la historia
+   no alcanza para estimar el riesgo. Por eso se ajustan dos distribuciones a los desvíos: una
+   normal y una skew-normal, que permite que las caídas sean más fuertes que las subidas. Se
+   revisan con gráficos Q-Q y con cada una se simulan 100.000 semestres
+   (`simulate_deviations()`, semilla 42). Los desvíos simulados se pasan a toneladas con la
+   tendencia de 2025-II (5,29 t/ha), el último semestre II, que es la cosecha principal. Cada
+   semestre simulado es independiente de los demás: eso sirve para el precio de un semestre,
+   pero no para la probabilidad de dos semestres malos seguidos, porque las pérdidas observadas
+   vienen en racha.
+
 ## Hallazgos exploratorios
 
 Se cruzó el desvío de cada cosecha frente a su tendencia con el ONI promedio y la lluvia de los

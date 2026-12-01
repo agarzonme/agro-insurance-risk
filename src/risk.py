@@ -5,6 +5,7 @@ parámetros o desde config/crops.csv.
 """
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 
 def detrend(df: pd.DataFrame, degree: int = 1, by: str | None = "semester") -> pd.DataFrame:
@@ -33,3 +34,42 @@ def detrend(df: pd.DataFrame, degree: int = 1, by: str | None = "semester") -> p
 
     out["deviation"] = out["yield_t_ha"] / out["trend"] - 1
     return out
+
+
+def loss_frequency(deviation: np.ndarray | pd.Series, threshold: float) -> float:
+    """Proporción de periodos con siniestro: desvío por debajo de threshold - 1.
+
+    deviation puede ser la columna de desvíos históricos o un arreglo de desvíos
+    simulados. Con threshold=0.85, un periodo es malo si rinde menos del 85% de
+    su tendencia.
+    """
+    deviation = np.asarray(deviation)
+    return float((deviation < threshold - 1).mean())
+
+
+def loss_severity(deviation: np.ndarray | pd.Series, threshold: float, trend=1.0) -> float:
+    """Pérdida promedio cuando hay siniestro: lo que falta para llegar al umbral.
+
+    En cada periodo es (threshold - 1 - deviation) * trend, que es lo mismo que
+    threshold * trend - rendimiento real. trend puede ser un número (una tendencia
+    de referencia) o una columna con la tendencia de cada periodo. Con trend=1, la
+    severidad sale como fracción de la tendencia. Si no hay siniestros, devuelve nan.
+    """
+    deviation = np.asarray(deviation)
+    shortfall = (threshold - 1 - deviation) * np.asarray(trend)
+    bad = deviation < threshold - 1
+    if not bad.any():
+        return float("nan")
+    return float(shortfall[bad].mean())
+
+
+def simulate_deviations(deviation: np.ndarray | pd.Series, dist=stats.norm,
+                        n: int = 100_000, seed: int = 42) -> np.ndarray:
+    """Ajusta una distribución a los desvíos y simula n periodos nuevos.
+
+    dist es cualquier distribución continua de scipy.stats (stats.norm,
+    stats.skewnorm...). La semilla hace que la simulación dé lo mismo cada vez.
+    """
+    params = dist.fit(deviation)
+    rng = np.random.default_rng(seed)
+    return dist.rvs(*params, size=n, random_state=rng)
