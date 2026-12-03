@@ -73,3 +73,23 @@ def simulate_deviations(deviation: np.ndarray | pd.Series, dist=stats.norm,
     params = dist.fit(deviation)
     rng = np.random.default_rng(seed)
     return dist.rvs(*params, size=n, random_state=rng)
+
+
+def payout(deviation: np.ndarray | pd.Series, threshold: float, trend, price: float,
+           sum_insured: float = np.inf) -> np.ndarray:
+    """Pago del seguro por hectárea en cada periodo.
+    Paga lo que falta para llegar a threshold * trend, multiplicado por el precio:
+    max(0, threshold - 1 - deviation) * trend * price, con tope en sum_insured.
+    El umbral funciona como deducible y sum_insured como límite.
+    trend puede ser un número (desvíos simulados) o la columna con la tendencia
+    de cada periodo (historia). Sin sum_insured, el pago no tiene tope.
+    """
+    deviation = np.asarray(deviation)
+    trend = np.asarray(trend)
+    return np.minimum(np.maximum(0, threshold - 1 - deviation) * trend * price, sum_insured)
+
+
+def pure_premium(deviation: np.ndarray | pd.Series, threshold: float, trend, price: float,
+                 sum_insured: float = np.inf) -> float:
+    """Prima pura por hectárea y por periodo: el promedio de payout()."""
+    return float(payout(deviation, threshold, trend, price, sum_insured).mean())
