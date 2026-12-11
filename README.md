@@ -115,10 +115,21 @@ periodo I.
 - **Recargo y gastos supuestos:** el recargo de 20% y los gastos de 25% no salen de una
   aseguradora. Con valores entre 10% y 50% de recargo y entre 15% y 35% de gastos, la prima
   cambia mucho menos que al cambiar de modelo.
+- **Crédito de ejemplo:** el crédito por el 80% del costo de producción, al 17% anual y con un
+  solo pago a la cosecha, es un supuesto. No son las condiciones de un crédito real de Finagro o
+  de un banco.
+- **Escenario de finca supuesto:** no hay datos públicos de rendimiento por finca. El riesgo de la
+  finca se calibra con la tasa que cobró el mercado, y como las aseguradoras pagaron en siniestros
+  más del doble de lo que cobraron, el riesgo real de una finca puede ser mayor que el del
+  escenario.
+- **Cifras con mucha incertidumbre:** con 37 semestres, una probabilidad pequeña, como el 0,95%
+  del departamento, se estima con mucho margen de error, y los datos no alcanzan para descartar
+  la normal frente a la skew-normal, aunque la prima cambia 4,7 veces entre una y otra. Las
+  cifras sirven para comparar escenarios, no como valores exactos.
 
 ## Metodología
 
-El análisis tiene cinco pasos. Las funciones están en `src/risk.py` y sirven para cualquier
+El análisis tiene siete pasos. Las funciones están en `src/risk.py` y sirven para cualquier
 cultivo y región.
 
 1. **Tendencia y desvío.** El rendimiento cambia con la tecnología, así que cada semestre se
@@ -149,6 +160,20 @@ cultivo y región.
    de lo que se cobra, no de la prima pura. La prima neta es lo que paga el productor después
    del subsidio (`net_premium()`). La tasa es la prima sobre el valor asegurado. El detalle está
    en `notebooks/05_premium.ipynb` y `sql/05_premiums.sql`.
+6. **Crédito y probabilidad de no pagar.** Se supone un crédito por el 80% del costo de
+   producción, al 17% anual, que se paga en un solo pago a la cosecha, seis meses después. La
+   cuota es crédito × (1 + 0,17 / 2) = 5.832.315 pesos por hectárea, y para pagarla hacen falta
+   4,31 t/ha, 18,5% menos que la tendencia. El ingreso del semestre es la cosecha por el precio,
+   más el pago del seguro, menos la prima neta (`harvest_income()`). La probabilidad de no pagar
+   es la proporción de semestres simulados en que el ingreso no alcanza para la cuota
+   (`default_probability()`). Lo que queda sin pagar es el promedio de lo que falta, contando
+   como cero los semestres en que sí alcanza (`expected_unpaid()`): es la pérdida esperada del
+   crédito antes de que el banco recupere algo.
+7. **Escenario de finca.** Como no hay datos por finca, los desvíos simulados del departamento
+   se multiplican por un factor k, sin dejar que una caída pase del 100%. El factor se escoge para
+   que la prima pura con 85% sea la que implica la tasa del mercado: 8,8% × 0,75 / 1,2 = 5,5% del
+   valor asegurado. Sale k = 4,06, y la desviación estándar de los desvíos pasa de 6,4% a 25,9%.
+   El detalle está en `notebooks/06_default_probability.ipynb`.
 
 ## Resultados
 
@@ -157,6 +182,12 @@ el mercado real de seguros de arroz dice lo contrario.** Con el umbral de 85%, e
 costaría el 0,144% del valor asegurado: unos 9.700 pesos por hectárea al semestre. Entre 2010 y
 2019, las aseguradoras cobraron por el seguro de arroz el 8,8% del valor asegurado y aun así
 pagaron en siniestros más del doble de lo que cobraron.
+
+**Para una finca, el seguro sí cambia el resultado.** En el escenario de finca, sin seguro, el
+crédito no se paga en cerca de 1 de cada 5 semestres. Con el subsidio y el precio de 2025-I, un
+seguro de 85% elimina ese riesgo para el pequeño productor, y uno de 90% para el mediano. Con el
+precio de 2026, el pequeño necesita 90% y el mediano no queda protegido: el seguro protege la
+cosecha, no el precio.
 
 ### El precio del seguro
 
@@ -204,6 +235,42 @@ tabla 3. La tasa y los siniestros son promedios ponderados por el valor asegurad
    productor recibió en promedio 6,5. Es un promedio de todo el periodo: no le pasó igual a cada
    productor.
 
+### La probabilidad de no pagar el crédito
+
+Por semestre, con la skew-normal y el precio de 2025-I. La prima neta y lo que queda sin pagar
+están en pesos por hectárea:
+
+| Seguro | Prima neta de la finca | No paga, departamento | No paga, finca | Queda sin pagar, finca |
+| --- | ---: | ---: | ---: | ---: |
+| Sin seguro | 0 | 0,95% | 21,7% | 311.713 |
+| 80%, pequeño productor | 69.241 | 0,96% | 22,6% | 38.576 |
+| 80%, mediano productor | 300.046 | 0,96% | 25,7% | 94.334 |
+| 85%, pequeño productor | 88.694 | 0% | 0% | 0 |
+| 85%, mediano productor | 384.342 | 0% | 26,9% | 35.468 |
+| 90%, pequeño productor | 177.976 | 0% | 0% | 0 |
+| 90%, mediano productor | 513.939 | 0% | 0% | 0 |
+
+![Probabilidad de no pagar el crédito y lo que queda sin pagar en el escenario de finca](figures/default_probability_farm.png)
+
+1. **Con los datos del departamento, un seguro de 85% o 90% elimina el riesgo de no pagar; uno de
+   80% no sirve.** Con 80%, lo mínimo que deja el seguro (unos 5.722.000 pesos por hectárea) no
+   alcanza para la cuota (5.832.315): el umbral tiene que quedar por encima del punto en que el
+   crédito deja de pagarse.
+2. **En el escenario de finca, el crédito no se paga en 1 de cada 5 semestres.** Para que el
+   modelo cobre lo que cobra el mercado, el rendimiento de la finca tiene que variar unas 4 veces
+   más que el promedio de Casanare. Sin seguro, queda sin pagar, en promedio, 312.000 pesos por
+   hectárea.
+3. **Con seguro de 85%, el pequeño productor siempre paga; el mediano no.** El pequeño paga el 15%
+   de la prima y en el peor semestre le quedan 5.991.295 pesos por hectárea, más que la cuota. El
+   mediano paga el 65%, le quedan 5.695.648 y no paga en el 26,9% de los semestres, más a menudo
+   que sin seguro, porque la prima le resta en todos los semestres. Pero le falta poco: lo que
+   queda sin pagar baja de 312.000 a 35.000 pesos por hectárea (89% menos). El seguro protege el
+   crédito solo si lo mínimo que deja alcanza para la cuota, y el subsidio es lo que hace que
+   alcance.
+4. **Con seguro de 90%, los dos quedan protegidos.** Aquí el tope del subsidio se usa por primera
+   vez: la prima comercial (749.113 pesos por hectárea) pasa del 10% del valor
+   asegurado (671.926), y el subsidio se calcula solo sobre ese 10%.
+
 ### El riesgo que el seguro no cubre: el precio
 
 **El seguro agrícola que se vende hoy protege la cosecha del clima, pero no del precio. En 2026,
@@ -229,8 +296,7 @@ la cosecha.**
    Es 6,5% menos que el precio que usa el modelo, y el precio al productor acumula una caída
    cercana al 30% desde 2023
    ([La República](https://www.larepublica.co/economia/productores-piden-subsidios-por-una-caida-de-30-en-el-precio-del-arroz-desde-2023-4494818)).
-3. **Lo que dice el modelo.** Con el crédito de ejemplo (80% del costo de producción, 17% anual,
-   pago a la cosecha) y el escenario de finca de la semana 6:
+3. **Lo que dice el modelo.** Con el mismo crédito y el mismo escenario de finca:
 
 | | Precio de 2025-I (1.352.000) | Precio de 2026 (1.264.000) |
 | --- | ---: | ---: |
@@ -265,6 +331,26 @@ dato queda vacío (solo pasa en 2026-I).
    sin La Niña (4,0%). Con solo 3 semestres malos no se puede concluir. Un seguro que pagara
    según el ONI habría tenido riesgo base: habría pagado en 10 cosechas con La Niña que no
    tuvieron pérdida, y no habría pagado en 2013-II.
+
+## Cómo correrlo
+
+Requiere Python 3.14; las versiones de las librerías están en `requirements.txt`. Los datos
+crudos ya están en `data/raw/`. Desde la raíz del repositorio:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows. En macOS o Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+python src/load_enam.py         # rendimientos de la ENAM
+python src/load_ideam.py        # lluvia diaria del IDEAM
+python src/load_oni.py          # índice ONI
+```
+
+Los tres scripts crean la base `data/processed/agro.duckdb`. Después se corren los notebooks
+en orden, de `01_explore.ipynb` a `06_default_probability.ipynb`. Los parámetros del cultivo
+(precio, costo, umbral, recargo, gastos y crédito) están en `config/crops.csv`, y los del
+subsidio en `config/subsidy.csv`.
 
 ## Referencias
 
