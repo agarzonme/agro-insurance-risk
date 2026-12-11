@@ -78,6 +78,7 @@ def simulate_deviations(deviation: np.ndarray | pd.Series, dist=stats.norm,
 def payout(deviation: np.ndarray | pd.Series, threshold: float, trend, price: float,
            sum_insured: float = np.inf) -> np.ndarray:
     """Pago del seguro por hectárea en cada periodo.
+
     Paga lo que falta para llegar a threshold * trend, multiplicado por el precio:
     max(0, threshold - 1 - deviation) * trend * price, con tope en sum_insured.
     El umbral funciona como deducible y sum_insured como límite.
@@ -93,3 +94,24 @@ def pure_premium(deviation: np.ndarray | pd.Series, threshold: float, trend, pri
                  sum_insured: float = np.inf) -> float:
     """Prima pura por hectárea y por periodo: el promedio de payout()."""
     return float(payout(deviation, threshold, trend, price, sum_insured).mean())
+
+
+def commercial_premium(pure, loading: float = 0.20, expenses: float = 0.25):
+    """Prima comercial: la prima pura más el recargo y los gastos.
+
+    pure * (1 + loading) / (1 - expenses). loading es el margen por incertidumbre;
+    expenses son los gastos como fracción de la prima cobrada, por eso se divide.
+    Los valores por defecto son los supuestos del proyecto; el notebook pasa los
+    de config/crops.csv.
+    """
+    return pure * (1 + loading) / (1 - expenses)
+
+
+def net_premium(commercial, sum_insured: float, subsidy_rate: float, premium_cap: float = 0.10):
+    """Prima neta que paga el productor después del subsidio (ISA).
+
+    El subsidio es subsidy_rate * min(commercial, premium_cap * sum_insured): se
+    calcula sobre la prima comercial, pero solo hasta el tope (10% del valor
+    asegurado en el segundo semestre de 2026).
+    """
+    return commercial - subsidy_rate * np.minimum(commercial, premium_cap * sum_insured)
