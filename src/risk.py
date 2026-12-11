@@ -116,18 +116,39 @@ def net_premium(commercial, sum_insured: float, subsidy_rate: float, premium_cap
     """
     return commercial - subsidy_rate * np.minimum(commercial, premium_cap * sum_insured)
 
-def default_probability(deviation: np.ndarray | pd.Series, trend, price: float, due: float,
-                        threshold: float | None = None, premium: float = 0.0,
-                        sum_insured: float = np.inf) -> float:
-    """Probabilidad de no pagar el crédito: proporción de periodos en que el ingreso no alcanza.
+def harvest_income(deviation: np.ndarray | pd.Series, trend, price: float,
+                   threshold: float | None = None, premium: float = 0.0,
+                   sum_insured: float = np.inf) -> np.ndarray:
+    """Ingreso por hectárea en cada periodo, con o sin seguro.
 
-    Ingreso = trend * (1 + deviation) * price; due es la cuota del crédito por hectárea,
-    que se paga de una vez a la cosecha. Sin threshold, el productor no tiene seguro.
-    Con threshold, al ingreso se le suma el pago del seguro (payout()) y se le resta
-    premium, la prima neta que paga el productor.
+    Sin seguro: trend * (1 + deviation) * price. Con threshold, se le suma el pago
+    del seguro (payout()) y se le resta premium, la prima neta que paga el productor.
     """
     deviation = np.asarray(deviation)
     income = np.asarray(trend) * (1 + deviation) * price
     if threshold is not None:
         income = income + payout(deviation, threshold, trend, price, sum_insured) - premium
+    return income
+
+
+def default_probability(deviation: np.ndarray | pd.Series, trend, price: float, due: float,
+                        threshold: float | None = None, premium: float = 0.0,
+                        sum_insured: float = np.inf) -> float:
+    """Probabilidad de no pagar el crédito: proporción de periodos en que el ingreso no alcanza.
+
+    due es la cuota del crédito por hectárea, que se paga de una vez a la cosecha.
+    Sin threshold, el productor no tiene seguro (ver harvest_income()).
+    """
+    income = harvest_income(deviation, trend, price, threshold, premium, sum_insured)
     return float(np.mean(income < due))
+
+
+def expected_shortfall(deviation: np.ndarray | pd.Series, trend, price: float, due: float,
+                       threshold: float | None = None, premium: float = 0.0,
+                       sum_insured: float = np.inf) -> float:
+    """Faltante promedio para pagar el crédito, por hectárea: la pérdida esperada del banco.
+
+    Promedio de max(0, due - ingreso): los periodos en que el ingreso alcanza cuentan como 0.
+    """
+    income = harvest_income(deviation, trend, price, threshold, premium, sum_insured)
+    return float(np.maximum(due - income, 0).mean())
