@@ -51,6 +51,17 @@ Casanare, que concentra la mayor parte del área arrocera de los Llanos.
 **Precio:** $1.352.000 por tonelada de arroz paddy verde, promedio del mercado de Yopal, 2025-I
 ([Fedearroz, precios del sector arrocero](https://www.fedearroz.com.co/es/fondo-nacional-del-arroz/investigaciones-economicas/estadisticas-arroceras/precios-del-sector-arrocero/)).
 
+**Subsidio al seguro (ISA, segundo semestre de 2026):** hasta el 85% de la prima para pequeños
+productores y hasta el 35% para medianos ([El Espectador, 2026](https://www.elespectador.com/economia/finanzas-personales/proteger-al-agro-de-el-nino-estos-son-los-beneficios-del-gobierno-para-los-productores/)).
+Se calcula sobre el menor valor entre la prima comercial y el 10% del valor asegurado
+([Finagro, Circular Externa 77 de 2026](https://www.finagro.com.co/sites/default/files/notifications/2026-07/Circular%20Externa%20No.%2077%20de%202026.pdf)).
+Está en `config/subsidy.csv`.
+
+**Mercado de seguros de arroz:** hectáreas aseguradas, valor asegurado, subsidio, prima promedio
+y siniestralidad del seguro de arroz en Colombia, año por año, de 2010 a 2019
+([Finagro, ficha de inteligencia del cultivo de arroz](https://www.finagro.com.co/sites/default/files/ficha_de_inteligencia_-_arroz.pdf), tabla 3,
+noviembre de 2020). Está en `data/raw/finagro_rice_insurance_2010_2019.csv`.
+
 **Clima:**
 
 - **Índice ONI (El Niño y La Niña):** NOAA,
@@ -81,9 +92,9 @@ periodo I.
 
 ### Limitaciones
 
-- **Promedios por departamento:** la ENAM no tiene datos por finca. Las pérdidas de unas
-  fincas se compensan con las de otras, así que una finca sola tiene más riesgo del que
-  muestran estos datos.
+- **Promedios por departamento:** la serie histórica publicada de la ENAM es por departamento,
+  no por finca. Las pérdidas de unas fincas se compensan con las de otras, así que una finca
+  sola tiene más riesgo del que muestran estos datos (ver Resultados).
 - **Serie corta:** 37 semestres, de 2008-I a 2026-I. Los datos anteriores se excluyeron
   porque no son confiables (ver arriba).
 - **Pocos semestres malos:** frente a su tendencia, ningún semestre cae por debajo del 80%,
@@ -96,10 +107,13 @@ periodo I.
 - **Lluvia con huecos y datos recientes sin validar:** un día sin dato puede ser un día seco
   que no se anotó o un día que nadie midió. Además, desde 2018 los datos del IDEAM de estas
   estaciones figuran como preliminares o en revisión.
+- **Recargo y gastos supuestos:** el recargo de 20% y los gastos de 25% no salen de una
+  aseguradora. Con valores entre 10% y 50% de recargo y entre 15% y 35% de gastos, la prima
+  cambia mucho menos que al cambiar de modelo.
 
 ## Metodología
 
-El análisis tiene cuatro pasos. Las funciones están en `src/risk.py` y sirven para cualquier
+El análisis tiene cinco pasos. Las funciones están en `src/risk.py` y sirven para cualquier
 cultivo y región.
 
 1. **Tendencia y desvío.** El rendimiento cambia con la tecnología, así que cada semestre se
@@ -122,6 +136,68 @@ cultivo y región.
    semestre simulado es independiente de los demás: eso sirve para el precio de un semestre,
    pero no para la probabilidad de dos semestres malos seguidos, porque las pérdidas observadas
    vienen en racha.
+5. **Precio del seguro.** El pago de un semestre es lo que falta para llegar al umbral,
+   multiplicado por el precio, con tope en el valor asegurado, que es el costo de producción
+   (`payout()`). La prima pura es el promedio del pago (`pure_premium()`). La prima comercial
+   le suma un recargo por incertidumbre de 20% y gastos de 25% de la prima cobrada:
+   prima pura × 1,2 / 0,75 (`commercial_premium()`). Los gastos dividen porque son una parte
+   de lo que se cobra, no de la prima pura. La prima neta es lo que paga el productor después
+   del subsidio (`net_premium()`). La tasa es la prima sobre el valor asegurado. El detalle está
+   en `notebooks/05_premium.ipynb` y `sql/05_premiums.sql`.
+
+## Resultados
+
+**Con los promedios del departamento, el arrocero de Casanare parece casi no tener riesgo, pero
+el mercado real de seguros de arroz dice lo contrario.** Con el umbral de 85%, el seguro
+costaría el 0,144% del valor asegurado: unos 9.700 pesos por hectárea al semestre. Entre 2010 y
+2019, las aseguradoras cobraron por el seguro de arroz el 8,8% del valor asegurado y aun así
+pagaron en siniestros más del doble de lo que cobraron.
+
+### El precio del seguro
+
+Pesos por hectárea y por semestre, con la skew-normal y un valor asegurado de 6.719.257 pesos
+por hectárea:
+
+| Umbral | Prima pura | Prima comercial | Tasa comercial | Prima neta, pequeño productor | Prima neta, mediano productor |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 80% | 1.311 | 2.097 | 0,031% | 315 | 1.363 |
+| 85% | 6.046 | 9.674 | 0,144% | 1.451 | 6.288 |
+| 90% | 22.711 | 36.338 | 0,541% | 5.451 | 23.619 |
+
+1. **El modelo pesa más que los supuestos.** Con la normal, la prima comercial con 85% baja a
+   2.062 pesos, 4,7 veces menos. En cambio, el recargo y los gastos, dentro de rangos
+   razonables, la mueven solo entre 7.825 y 13.953 pesos.
+2. **El tope del subsidio no se alcanza.** Ninguna prima se acerca al 10% del valor asegurado,
+   así que el pequeño productor paga el 15% de la prima comercial y el mediano el 65%. Con 85%,
+   el pequeño pagaría unos 1.450 pesos por hectárea al semestre, poco más de lo que vale un kilo
+   de arroz paddy.
+3. **El seguro no cubre todo el costo de producción.** Con 85%, aun con pérdida total, el seguro
+   paga como máximo unos 6.080.000 pesos por hectárea: el 85% de la cosecha esperada, menos de lo
+   que cuesta producirla.
+
+### Comparación con el mercado
+
+| | Modelo (Casanare, umbral de 85%) | Mercado (arroz en Colombia, 2010–2019) | Veces |
+| --- | ---: | ---: | ---: |
+| Tasa cobrada | 0,144% | 8,8% | 61 |
+| Siniestros pagados sobre el valor asegurado | 0,090% | 19,8% | 220 |
+
+Fuente del mercado: [Finagro, ficha de inteligencia del cultivo de arroz](https://www.finagro.com.co/sites/default/files/ficha_de_inteligencia_-_arroz.pdf),
+tabla 3. La tasa y los siniestros son promedios ponderados por el valor asegurado de cada año.
+
+1. **El promedio del departamento esconde el riesgo de cada finca.** El rendimiento de Casanare
+   promedia miles de fincas: cuando una se inunda o le cae una plaga, otras rinden bien y el
+   promedio casi no se mueve. El seguro, en cambio, le paga a cada finca por separado. El modelo
+   sirve para medir el riesgo del departamento, pero se queda corto para ponerle precio a un
+   seguro por finca.
+2. **La diferencia entre los datos no explica la brecha.** Los datos del mercado son de todo el
+   país y de 2010 a 2019, y los del modelo son de Casanare. El riesgo de Casanare puede estar por
+   encima o por debajo del promedio nacional, pero esa diferencia no alcanza para explicar una
+   brecha de 61 veces.
+3. **El seguro sí le sirvió al productor.** Por cada peso de prima, las aseguradoras pagaron 2,26
+   en siniestros. Como el Estado subsidió el 65% de las primas, por cada peso que puso el
+   productor recibió en promedio 6,5. Es un promedio de todo el periodo: no le pasó igual a cada
+   productor.
 
 ## Hallazgos exploratorios
 
