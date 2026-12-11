@@ -84,8 +84,9 @@ def payout(deviation: np.ndarray | pd.Series, threshold: float, trend, price: fl
     El umbral funciona como deducible y sum_insured como límite.
     trend puede ser un número (desvíos simulados) o la columna con la tendencia
     de cada periodo (historia). Sin sum_insured, el pago no tiene tope.
+    Un desvío menor que -1 se toma como -1: no se puede perder más que toda la cosecha.
     """
-    deviation = np.asarray(deviation)
+    deviation = np.maximum(np.asarray(deviation), -1.0)
     trend = np.asarray(trend)
     return np.minimum(np.maximum(0, threshold - 1 - deviation) * trend * price, sum_insured)
 
@@ -116,6 +117,7 @@ def net_premium(commercial, sum_insured: float, subsidy_rate: float, premium_cap
     """
     return commercial - subsidy_rate * np.minimum(commercial, premium_cap * sum_insured)
 
+
 def harvest_income(deviation: np.ndarray | pd.Series, trend, price: float,
                    threshold: float | None = None, premium: float = 0.0,
                    sum_insured: float = np.inf) -> np.ndarray:
@@ -123,8 +125,9 @@ def harvest_income(deviation: np.ndarray | pd.Series, trend, price: float,
 
     Sin seguro: trend * (1 + deviation) * price. Con threshold, se le suma el pago
     del seguro (payout()) y se le resta premium, la prima neta que paga el productor.
+    Un desvío menor que -1 se toma como -1: el rendimiento no puede ser negativo.
     """
-    deviation = np.asarray(deviation)
+    deviation = np.maximum(np.asarray(deviation), -1.0)
     income = np.asarray(trend) * (1 + deviation) * price
     if threshold is not None:
         income = income + payout(deviation, threshold, trend, price, sum_insured) - premium
@@ -143,12 +146,15 @@ def default_probability(deviation: np.ndarray | pd.Series, trend, price: float, 
     return float(np.mean(income < due))
 
 
-def expected_shortfall(deviation: np.ndarray | pd.Series, trend, price: float, due: float,
-                       threshold: float | None = None, premium: float = 0.0,
-                       sum_insured: float = np.inf) -> float:
-    """Faltante promedio para pagar el crédito, por hectárea: la pérdida esperada del banco.
+def expected_unpaid(deviation: np.ndarray | pd.Series, trend, price: float, due: float,
+                    threshold: float | None = None, premium: float = 0.0,
+                    sum_insured: float = np.inf) -> float:
+    """Lo que queda sin pagar del crédito en promedio, por hectárea.
 
     Promedio de max(0, due - ingreso): los periodos en que el ingreso alcanza cuentan como 0.
+    Es la pérdida esperada del crédito antes de recuperaciones (garantías, cobro,
+    refinanciación). No es el expected shortfall (CVaR) de la gestión de riesgos, que
+    promedia solo las pérdidas de la cola.
     """
     income = harvest_income(deviation, trend, price, threshold, premium, sum_insured)
     return float(np.maximum(due - income, 0).mean())

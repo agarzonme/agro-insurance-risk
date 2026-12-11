@@ -1,4 +1,4 @@
-ELECT DISTINCT period
+SELECT DISTINCT period
 FROM yields
 ORDER BY period;
 

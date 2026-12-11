@@ -48,6 +48,8 @@ Casanare, que concentra la mayor parte del área arrocera de los Llanos.
 | Riego | 0 |
 | **Total** | **6.719.257** |
 
+Los rubros suman 6.719.256 por el redondeo de la fuente.
+
 **Precio:** $1.352.000 por tonelada de arroz paddy verde, promedio del mercado de Yopal, 2025-I
 ([Fedearroz, precios del sector arrocero](https://www.fedearroz.com.co/es/fondo-nacional-del-arroz/investigaciones-economicas/estadisticas-arroceras/precios-del-sector-arrocero/)).
 
@@ -107,6 +109,9 @@ periodo I.
 - **Lluvia con huecos y datos recientes sin validar:** un día sin dato puede ser un día seco
   que no se anotó o un día que nadie midió. Además, desde 2018 los datos del IDEAM de estas
   estaciones figuran como preliminares o en revisión.
+- **Precio y costo fijos:** el modelo usa el precio de 2025-I y el costo de producción de 2025-I
+  en todos los semestres. El seguro que se modela es de rendimiento: no cubre la caída del precio
+  (ver Resultados).
 - **Recargo y gastos supuestos:** el recargo de 20% y los gastos de 25% no salen de una
   aseguradora. Con valores entre 10% y 50% de recargo y entre 15% y 35% de gastos, la prima
   cambia mucho menos que al cambiar de modelo.
@@ -198,6 +203,49 @@ tabla 3. La tasa y los siniestros son promedios ponderados por el valor asegurad
    en siniestros. Como el Estado subsidió el 65% de las primas, por cada peso que puso el
    productor recibió en promedio 6,5. Es un promedio de todo el periodo: no le pasó igual a cada
    productor.
+
+### El riesgo que el seguro no cubre: el precio
+
+**El seguro agrícola que se vende hoy protege la cosecha del clima, pero no del precio. En 2026,
+las inundaciones afectaron cerca del 7% del arroz sembrado en Casanare; la caída del precio, toda
+la cosecha.**
+
+1. **Lo que cubren las pólizas.** Desde 2021, la ley permite que el seguro agropecuario cubra
+   riesgos de mercado ([Ley 2178 de 2021](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=177547)),
+   pero las pólizas que se ofrecen cubren eventos climáticos y biológicos: exceso o déficit de
+   lluvia, inundaciones, vientos, plagas y enfermedades
+   ([Finagro, en Agronegocios](https://www.agronegocios.co/clima/seguro-agropecuario-es-util-para-enfrentar-la-temporada-invernal-2622656);
+   [Bancolombia, Plan Agro Protegido](https://www.bancolombia.com/negocios/productos/seguros/plan-agro-protegido)).
+   En octubre de 2026, el Gobierno anunció que priorizará mecanismos de cobertura de precios y
+   que estructurará un fondo de estabilización de precios para el arroz
+   ([La República](https://www.larepublica.co/economia/gobierno-anuncio-plan-para-ordenar-siembras-y-proteger-a-los-productores-de-arroz-4506053)):
+   esa protección todavía no existe.
+2. **Lo que pasó en 2026.** Las inundaciones de julio afectaron más de 13.000 hectáreas de arroz
+   en Casanare, cerca del 7% de las 177.780 sembradas en el primer semestre
+   ([DANE, anexo de área sembrada](https://www.dane.gov.co/files/operaciones/ENAM/area_sembrada_llanos_Isem26.xlsx)).
+   Entre febrero y julio, el paddy verde se vendió en Yopal a 1.264.000 pesos por tonelada en
+   promedio, por debajo de los costos de producción
+   ([Portafolio, 8 de octubre de 2026](https://www.portafolio.co/economia/agro/arroceros-de-casanare-enfrentan-deudas-por-470-000-millones-y-gobierno-prepara-medidas-de-alivio-financiero-504107)).
+   Es 6,5% menos que el precio que usa el modelo, y el precio al productor acumula una caída
+   cercana al 30% desde 2023
+   ([La República](https://www.larepublica.co/economia/productores-piden-subsidios-por-una-caida-de-30-en-el-precio-del-arroz-desde-2023-4494818)).
+3. **Lo que dice el modelo.** Con el crédito de ejemplo (80% del costo de producción, 17% anual,
+   pago a la cosecha) y el escenario de finca de la semana 6:
+
+| | Precio de 2025-I (1.352.000) | Precio de 2026 (1.264.000) |
+| --- | ---: | ---: |
+| Ingreso con una cosecha normal (pesos por hectárea) | 7.152.928 | 6.687.353 |
+| Caída de la cosecha que aguanta el crédito | 18,5% | 12,8% |
+| Probabilidad de no pagar, departamento, sin seguro | 0,95% | 4,1% |
+| Probabilidad de no pagar, finca, sin seguro | 21,7% | 27,2% |
+| Pequeño productor con seguro de 85% | 0% | 28,6% |
+| Pequeño productor con seguro de 90% | 0% | 0% |
+| Mediano productor con seguro de 90% | 0% | 35,2% |
+
+El seguro paga toneladas, no precio. Con el precio de 2026, una cosecha normal deja 6.687.353
+pesos por hectárea, menos de lo que cuesta producirla (6.719.257), y el seguro no paga nada. Al
+pequeño productor, el seguro de 85% lo protege solo si el precio no baja de 1.316.124 pesos por
+tonelada, 2,7% menos que el del modelo. El detalle está en `notebooks/06_default_probability.ipynb`.
 
 ## Hallazgos exploratorios
 
