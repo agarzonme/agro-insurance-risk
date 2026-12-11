@@ -115,3 +115,19 @@ def net_premium(commercial, sum_insured: float, subsidy_rate: float, premium_cap
     asegurado en el segundo semestre de 2026).
     """
     return commercial - subsidy_rate * np.minimum(commercial, premium_cap * sum_insured)
+
+def default_probability(deviation: np.ndarray | pd.Series, trend, price: float, due: float,
+                        threshold: float | None = None, premium: float = 0.0,
+                        sum_insured: float = np.inf) -> float:
+    """Probabilidad de no pagar el crédito: proporción de periodos en que el ingreso no alcanza.
+
+    Ingreso = trend * (1 + deviation) * price; due es la cuota del crédito por hectárea,
+    que se paga de una vez a la cosecha. Sin threshold, el productor no tiene seguro.
+    Con threshold, al ingreso se le suma el pago del seguro (payout()) y se le resta
+    premium, la prima neta que paga el productor.
+    """
+    deviation = np.asarray(deviation)
+    income = np.asarray(trend) * (1 + deviation) * price
+    if threshold is not None:
+        income = income + payout(deviation, threshold, trend, price, sum_insured) - premium
+    return float(np.mean(income < due))
